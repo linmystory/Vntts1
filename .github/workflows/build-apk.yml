@@ -1,0 +1,191 @@
+name: Build APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      inspect_vieneu:
+        description: "Chỉ kiểm tra cấu trúc ONNX của VieNeu-TTS v3 Turbo (không build APK)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.inspect_vieneu) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Tự giải nén file .zip và dọn file thừa
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          ZIPS=(*.zip)
+          if [ ${#ZIPS[@]} -eq 0 ]; then
+            echo "Không có file .zip ở thư mục gốc, bỏ qua bước giải nén."
+            exit 0
+          fi
+          ZIP="$(ls -t -- *.zip | head -n 1)"
+          echo "Giải nén: $ZIP"
+          rm -rf /tmp/pkg
+          mkdir /tmp/pkg
+          unzip -q -o "$ZIP" -d /tmp/pkg
+          SETTINGS="$(find /tmp/pkg -maxdepth 3 -name settings.gradle.kts | head -n 1)"
+          [ -n "$SETTINGS" ] || { echo "::error::Trong zip không có settings.gradle.kts, không thay đổi gì."; exit 1; }
+          SRC="$(dirname "$SETTINGS")"
+          [ -d "$SRC/app" ] || { echo "::error::Trong zip không có thư mục app, không thay đổi gì."; exit 1; }
+          if [ -f "$SRC/.github/workflows/build-apk.yml" ] && ! cmp -s "$SRC/.github/workflows/build-apk.yml" .github/workflows/build-apk.yml; then
+            echo "::warning::build-apk.yml trong gói khác bản đang chạy. GitHub không cho tự cập nhật workflow, hãy dán lại nội dung mới bằng tay."
+          fi
+          # Đồng bộ: xóa mọi thứ cũ rồi chép gói mới vào, nên file không còn trong gói sẽ biến mất.
+          # Không đụng tới .git, .github và các file .zip ở thư mục gốc.
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name .github ! -name '*.zip' -exec rm -rf {} +
+          find "$SRC" -mindepth 1 -maxdepth 1 ! -name .git ! -name .github -exec cp -a {} ./ \;
+          rm -f -- *.zip
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Không có thay đổi nào để lưu."
+          else
+            git commit -q -m "Giải nén $ZIP và dọn file thừa"
+            git push
+          fi
+
+      - name: Tìm thư mục dự án
+        run: |
+          SETTINGS="$(find . -maxdepth 3 -name settings.gradle.kts | head -n 1)"
+          [ -n "$SETTINGS" ] || { echo "::error::Không tìm thấy settings.gradle.kts"; exit 1; }
+          echo "PROJ=$(dirname "$SETTINGS")" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cài thư viện Python cho bước chuyển đổi model Cake
+        run: |
+          python3 -m venv /tmp/pyenv
+          /tmp/pyenv/bin/pip install --quiet onnx
+
+      - name: Tải model và thư viện native (piper + supertonic)
+        run: bash "$PROJ/scripts/fetch-assets.sh" all
+
+      - name: Tải model Cake từ Hugging Face (lỗi ở bước này không chặn hai biến thể kia)
+        id: cake
+        continue-on-error: true
+        env:
+          PYTHON: /tmp/pyenv/bin/python
+        run: bash "$PROJ/scripts/fetch-assets.sh" cake
+
+      - name: Chấp nhận giấy phép Android SDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Build APK piper và supertonic
+        working-directory: ${{ env.PROJ }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assemblePiperDebug assembleSupertonicDebug
+
+      - name: Build APK cake
+        if: steps.cake.outcome == 'success'
+        continue-on-error: true
+        working-directory: ${{ env.PROJ }}
+        run: ./gradlew --no-daemon assembleCakeDebug
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: VnTtsEngine-apk
+          path: ${{ env.PROJ }}/app/build/outputs/apk/*/debug/*.apk
+
+      - name: Đưa APK lên mục Releases để tải thẳng từ điện thoại
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APKS=("$PROJ"/app/build/outputs/apk/*/debug/*.apk)
+          ls -l "${APKS[@]}"
+          gh release delete latest-build --yes --cleanup-tag || true
+          gh release create latest-build "${APKS[@]}" \
+            --title "Bản build mới nhất" \
+            --notes "APK debug: app-piper (nhẹ, nhanh), app-supertonic (10 giọng), app-cake (5 giọng, nếu tải được model). Build từ commit ${GITHUB_SHA}" \
+            --prerelease
+
+  inspect-vieneu:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.inspect_vieneu }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Liệt kê file và cấu trúc ONNX của VieNeu-TTS v3 Turbo
+        run: |
+          python3 -m venv /tmp/v
+          /tmp/v/bin/pip install --quiet huggingface_hub onnx
+          /tmp/v/bin/python - <<'PY'
+          import os
+          import onnx
+          from huggingface_hub import HfApi, hf_hub_download
+
+          REPO = "pnnbao-ump/VieNeu-TTS-v3-Turbo"
+          MAX_ONNX_BYTES = 1_500_000_000
+          out = []
+
+          def log(line=""):
+              print(line)
+              out.append(line)
+
+          def dims(t):
+              return [d.dim_value if d.dim_value else (d.dim_param or "?") for d in t.type.tensor_type.shape.dim]
+
+          def describe_onnx(path):
+              m = onnx.load(path, load_external_data=False)
+              log(f"  ir_version={m.ir_version} opset={[(o.domain or 'ai.onnx', o.version) for o in m.opset_import]}")
+              for kind, items in (("input", m.graph.input), ("output", m.graph.output)):
+                  for t in items:
+                      etype = onnx.TensorProto.DataType.Name(t.type.tensor_type.elem_type)
+                      log(f"  {kind}: {t.name} {etype} {dims(t)}")
+              for kv in m.metadata_props:
+                  log(f"  meta: {kv.key} = {kv.value[:120]}")
+
+          api = HfApi()
+          files = [f for f in api.list_repo_tree(REPO, recursive=True) if hasattr(f, "size")]
+          log(f"Repo {REPO}: {len(files)} file")
+          for f in files:
+              sha = getattr(getattr(f, "lfs", None), "sha256", None)
+              log(f"{f.size:>14,}  {f.path}" + (f"  sha256={sha}" if sha else ""))
+
+          for f in files:
+              if f.path.endswith(".onnx") and f.size <= MAX_ONNX_BYTES:
+                  log("")
+                  log(f"== ONNX: {f.path}")
+                  describe_onnx(hf_hub_download(REPO, f.path))
+
+          for f in files:
+              if f.path.endswith(".json") and f.size <= 100_000:
+                  log("")
+                  log(f"== JSON: {f.path} (4000 ký tự đầu)")
+                  with open(hf_hub_download(REPO, f.path), encoding="utf-8") as fh:
+                      log(fh.read(4000))
+
+          report = "\n".join(out)
+          with open("vieneu-report.txt", "w", encoding="utf-8") as fh:
+              fh.write(report)
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as fh:
+                  fh.write("```\n" + report[:900000] + "\n```\n")
+          PY
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: vieneu-report
+          path: vieneu-report.txt
