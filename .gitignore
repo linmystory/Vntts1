@@ -1,0 +1,12 @@
+# Model và thư viện native được tải lại bằng scripts/fetch-assets.sh, không đưa lên git.
+app/src/piper/assets/
+app/src/piper/jniLibs/
+app/src/supertonic/assets/
+app/src/supertonic/jniLibs/
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+app/src/cake/assets/
+app/src/cake/jniLibs/
