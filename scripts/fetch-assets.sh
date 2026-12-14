@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Tải thư viện native sherpa-onnx và model giọng vào app/src/<biến thể>/.
-# Cách dùng: scripts/fetch-assets.sh [piper|supertonic|cake|all]   (mặc định: all = piper + supertonic)
-# 'cake' tải model từ Hugging Face nên tách riêng, để lỗi mạng không làm hỏng hai biến thể kia.
+# Cách dùng: scripts/fetch-assets.sh [piper|supertonic|cake|valtec|all]   (mặc định: all = piper + supertonic)
+# 'cake' (Hugging Face) và 'valtec' (khoảng 173 MB) tách riêng, để lỗi mạng không làm hỏng các biến thể kia.
 # Chạy lại an toàn nhiều lần. Dừng ngay nếu tải hỏng hoặc sai nội dung (sha256).
 set -euo pipefail
 
 WHICH="${1:-all}"
-case "$WHICH" in piper|supertonic|cake|all) ;; *) echo "Tham số không hợp lệ: $WHICH"; exit 2 ;; esac
+case "$WHICH" in piper|supertonic|cake|valtec|all) ;; *) echo "Tham số không hợp lệ: $WHICH"; exit 2 ;; esac
 
 REL="https://github.com/k2-fsa/sherpa-onnx/releases/download"
 
@@ -23,6 +23,19 @@ SUPER_MODEL="sherpa-onnx-supertonic-3-tts-int8-2026-05-11"
 SUPER_TAR_SHA256="82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427"
 
 PY="${PYTHON:-python3}"
+
+# --- Valtec-TTS (tronghieuit/v-tts, CC BY-NC 4.0), file model nằm trong thư mục Android của repo, ghim theo commit
+VALTEC_REV="e22eef3267869375e40a096b376cde94aa41e610"
+VALTEC_BASE="https://raw.githubusercontent.com/tronghieuit/v-tts/$VALTEC_REV"
+VALTEC_ASSETS="deployments/android/app/src/main/assets"
+declare -A VALTEC_SHA=(
+  [text_encoder.onnx]="d5485251d2c5ab35cf668a3bba1301f658a9d392ab8a1c849d24c869a3c29979"
+  [duration_predictor.onnx]="6f8a237b21f7e62f0b559022f5097617855b579e57977618f0169cc80dba444d"
+  [flow.onnx]="fcfbe0b7ead1ecf59911d01a0227e9122ecac2a543753b85beab3fbe7af1eec3"
+  [decoder.onnx]="2b24b15f3527c62b2a5c668a5a5a25573bb958df14ef6a00c9ba2dce65346a9f"
+  [tts_config.json]="e78344bc5b5a97366880362d57718226ba6a5a4a6c4ccfaf61e19277c5a7cc79"
+)
+VALTEC_LICENSE_SHA="7608833683d6fd30a5f82c9720f4e0adbacc8baa671d4af70968c114f02d1717"
 
 # --- Cake: Piper v3 của CakeByVPBank (MIT), tải từ Hugging Face, ghim theo commit
 CAKE_REV="fc25d3f2100086316aa1efe7e0411a79b8ab0c21"
@@ -108,5 +121,18 @@ PYEOF
   for f in model.onnx tokens.txt espeak-ng-data/vi_dict; do
     [ -e "app/src/cake/assets/cake-vi-5spk/$f" ] || { echo "Thiếu $f trong model cake"; exit 1; }
   done
+fi
+if [ "$WHICH" = "valtec" ]; then
+  echo "== [valtec] Tải model Valtec-TTS (commit ${VALTEC_REV:0:7}), khoảng 173 MB"
+  DEST="app/src/valtec/assets/valtec-vi"
+  rm -rf "$DEST"
+  mkdir -p "$DEST"
+  for f in "${!VALTEC_SHA[@]}"; do
+    curl -fL --retry 3 --retry-delay 3 -o "$DEST/$f" "$VALTEC_BASE/$VALTEC_ASSETS/$f"
+    echo "${VALTEC_SHA[$f]}  $DEST/$f" | sha256sum -c -
+  done
+  curl -fL --retry 3 --retry-delay 3 -o "$DEST/LICENSE.txt" "$VALTEC_BASE/LICENSE"
+  echo "$VALTEC_LICENSE_SHA  $DEST/LICENSE.txt" | sha256sum -c -
+  printf '%s\n' "Valtec-TTS (https://github.com/tronghieuit/v-tts), giấy phép CC BY-NC 4.0, chỉ dùng phi thương mại." "Model lấy nguyên bản từ thư mục deployments/android của repo, commit $VALTEC_REV." > "$DEST/MODEL_SOURCE.txt"
 fi
 echo "== Xong"

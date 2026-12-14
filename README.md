@@ -1,18 +1,20 @@
-# VnTtsEngine 0.6.0
+# VnTtsEngine 0.7.0
 
 Android TTS engine tiếng Việt chạy ngoại tuyến. **Chỉ hỗ trợ Android 15 trở lên** (minSdk 35).
-Một mã nguồn, ba biến thể giọng, build ra ba APK cài song song được để nghe so sánh:
+Một mã nguồn, bốn biến thể giọng, build ra bốn APK cài song song được để nghe so sánh:
 
 | Biến thể | Giọng | sherpa-onnx | Giấy phép model |
 |---|---|---|---|
 | `piper` | vais1000 (1 giọng nữ Bắc) | v1.13.8 | CC BY 4.0 |
 | `cake` | Cake Piper v3 (5 giọng: 4 nữ, 1 nam; Bắc và Nam) | v1.13.8 | MIT (theo model card), xem `NOTICE.md` |
+| `valtec` | Valtec-TTS (VITS2, 5 giọng: nữ Bắc, nữ Nam, nam Bắc x2, nam Nam) | ONNX Runtime 1.31.1 | **CC BY-NC 4.0, chỉ dùng phi thương mại** |
 | `supertonic` | Supertonic 3 int8 (10 kiểu giọng, mã `vi`) | v2.0.4 | OpenRAIL-M |
 
 Biến thể có nhiều giọng (cake, supertonic) có nút "Giọng trước / Giọng sau" trong app.
 Kích thước APK: chưa đo.
 
-Biến thể `cake` tải model từ Hugging Face lúc build. Nếu bước đó lỗi, hai APK kia vẫn được tạo.
+Biến thể `cake` (Hugging Face) và `valtec` (khoảng 173 MB từ GitHub) tải model riêng lúc build. Nếu bước đó lỗi, các APK còn lại vẫn được tạo.
+**Valtec chỉ dùng cá nhân hoặc chia sẻ miễn phí**, xem `NOTICE.md`.
 Kiểm thử offline đầy đủ: xem `TESTING.md`.
 
 ## Chuẩn hóa tiếng Việt (giọng offline)
@@ -50,12 +52,12 @@ Model và thư viện native không nằm trong repo. `scripts/fetch-assets.sh` 
 | Gradle | 9.9.3 |
 | JDK | 17 |
 | compileSdk / targetSdk / minSdk | 37 / 37 / 35 |
-| sherpa-onnx (native + Kotlin API) | v1.13.8 (piper, cake), v2.0.4 (supertonic) |
-| Giọng | vais1000 (CC BY 4.0); Cake Piper v3 (MIT); Supertonic 3 (OpenRAIL-M) |
+| sherpa-onnx (native + Kotlin API) | v1.13.8 (piper, cake), v2.0.4 (supertonic), không dùng (valtec: ONNX Runtime 1.31.1) |
+| Giọng | vais1000 (CC BY 4.0); Cake Piper v3 (MIT); Valtec (CC BY-NC 4.0); Supertonic 3 (OpenRAIL-M) |
 
 ## Cấu trúc
 - `app/src/main/java/vn/tts/engine/`: phần dùng chung (VnTtsService, VoiceBackend, TextCleaner, EdgeSilenceTrimmer, các Activity bắt buộc).
-- `app/src/piper/`, `app/src/cake/`, `app/src/supertonic/`: backend, `Tts.kt` (API Kotlin của sherpa-onnx, giữ nguyên package `com.k2fsa.sherpa.onnx`), thư viện native và model của từng biến thể.
+- `app/src/piper/`, `app/src/cake/`, `app/src/supertonic/`, `app/src/valtec/`: backend, `Tts.kt` (API Kotlin của sherpa-onnx, giữ nguyên package `com.k2fsa.sherpa.onnx`), thư viện native và model của từng biến thể.
 
 - `app/src/main/java/vn/tts/engine/text/`: bộ chuẩn hóa văn bản tiếng Việt (thuần Kotlin).
 - `tests/`: các chương trình kiểm thử chạy trên JVM (xem `tests/README.md`).
@@ -65,4 +67,4 @@ Model và thư viện native không nằm trong repo. `scripts/fetch-assets.sh` 
 ## Nâng cấp tiếp theo (chưa làm)
 - VieNeu-TTS v3 Turbo: cần xem cấu trúc ONNX trước. Chạy workflow "Build APK" bằng Run workflow, bật `inspect_vieneu`, rồi gửi báo cáo `vieneu-report.txt`.
 - Chỉnh cao độ.
-Giấy phép và ghi nguồn: xem `NOTICE.md`.
+Giấy phép và ghi nguồn: xem `NOTICE.md`. Các nguồn model đã xét nhưng chưa dùng và lý do: xem `NGUON_MODEL.md`.

@@ -16,3 +16,11 @@
   Cần ghi nguồn: Piper TTS (Michael Hansen), rhasspy/piper-voices, OHF-Voice/piper1-gpl.
 - **Azure AI Speech và Google Cloud Text-to-Speech**: dịch vụ của bên thứ ba, dùng bằng khóa API của chính bạn.
   Việc dùng tuân theo điều khoản và bảng giá của từng nhà cung cấp. Ứng dụng không kèm dịch vụ hay khóa nào.
+- **Valtec-TTS** (https://github.com/tronghieuit/v-tts, Copyright (c) 2024 V-TTS): giấy phép
+  **CC BY-NC 4.0** (https://creativecommons.org/licenses/by-nc/4.0/), **chỉ dùng phi thương mại**. Bản đầy đủ nằm trong `LICENSE.txt` kèm model.
+  Biến thể `valtec` dùng nguyên bản bốn file ONNX và `tts_config.json` trong thư mục `deployments/android` của repo (commit e22eef3).
+  Thay đổi của chúng tôi: viết lại bộ chuyển chữ sang âm vị bằng Kotlin theo thư viện viphoneme, thay bước chuẩn hóa văn bản của vinorm
+  bằng bộ chuẩn hóa riêng, chạy model bằng ONNX Runtime, cắt khoảng lặng đầu cuối. Không có bảo đảm nào đi kèm.
+  Chỉ dùng cá nhân hoặc chia sẻ miễn phí, **không bán, không gắn quảng cáo, không thu phí**. Giấy phép dữ liệu huấn luyện của Valtec chưa được xác minh.
+- **ONNX Runtime** (Microsoft, MIT): thư viện chạy model của biến thể `valtec`, tải từ Maven Central lúc build.
+  viphoneme và vinorm chỉ dùng để đối chiếu kết quả khi kiểm thử, không nằm trong ứng dụng. Giấy phép của hai thư viện này chưa xác minh.

@@ -11,8 +11,8 @@ android {
         // Chỉ hỗ trợ Android 15 trở lên.
         minSdk = 35
         targetSdk = 37
-        versionCode = 6
-        versionName = "0.6.0"
+        versionCode = 7
+        versionName = "0.7.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -30,6 +30,12 @@ android {
             dimension = "voice"
             applicationIdSuffix = ".cake"
             versionNameSuffix = "-cake"
+        }
+        // Giọng Valtec-TTS (VITS2, 5 giọng, CC BY-NC 4.0: chỉ dùng phi thương mại). Chạy bằng ONNX Runtime.
+        create("valtec") {
+            dimension = "voice"
+            applicationIdSuffix = ".valtec"
+            versionNameSuffix = "-valtec"
         }
         // Giọng Supertonic 3: model lớn hơn. Cài song song được với bản Piper để nghe so sánh.
         create("supertonic") {
@@ -56,4 +62,7 @@ android {
     }
 }
 
-// Không có dependency ngoài: chỉ dùng Android SDK và thư viện native của sherpa-onnx.
+dependencies {
+    // Chỉ biến thể valtec cần ONNX Runtime (bản Java và native). Các biến thể khác dùng thư viện native của sherpa-onnx.
+    add("valtecImplementation", "com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
+}

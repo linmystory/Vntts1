@@ -55,3 +55,11 @@ Nếu gặp lỗi, gửi log: Cài đặt nhà phát triển > báo cáo lỗi, 
 2. Một hộp thoại hiện danh sách giọng tiếng Việt kèm giới tính và loại giọng. Chọn một giọng.
 3. App tự lưu giọng và phát thử. Nếu không nghe thấy tiếng, đọc dòng trạng thái bên dưới.
 4. Thử khóa sai: phải báo "HTTP 401" hoặc "403", không treo.
+
+## 9. Kiểm thử biến thể Valtec
+1. Cài `app-valtec`. Lần đầu mở sẽ chép model ra bộ nhớ và nạp bốn model ONNX, có thể mất vài giây. Lần đọc đầu tiên sau khi khởi động máy chậm hơn các lần sau.
+2. Bật chế độ máy bay, bấm "Đọc thử". Phải có tiếng.
+3. Dùng "Giọng trước / Giọng sau" để nghe 5 giọng: nữ Bắc, nữ Nam, nam Bắc (1), nam Nam, nam Bắc (2).
+4. Đọc các câu ở mục 7 (có số, ngày giờ). Ghi lại từ nào đọc sai, nhất là từ tiếng Anh (ví dụ Facebook, WiFi): bộ chuyển chữ sang âm của bản này chỉ biết khoảng 300 từ tiếng Anh thông dụng.
+5. Đọc một đoạn dài vài câu: app đọc từng câu một, giữa các câu có khoảng nghỉ. Ghi lại độ trễ trước khi có tiếng đầu tiên (đo trên máy của bạn).
+6. Nếu máy báo thiếu bộ nhớ hoặc app bị tắt, ghi lại tên máy và dung lượng RAM để tôi tính chuyện giảm kích thước model.
