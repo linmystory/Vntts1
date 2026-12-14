@@ -87,6 +87,11 @@ jobs:
           PYTHON: /tmp/pyenv/bin/python
         run: bash "$PROJ/scripts/fetch-assets.sh" cake
 
+      - name: Tải model Valtec-TTS (khoảng 173 MB, lỗi ở bước này không chặn các biến thể khác)
+        id: valtec
+        continue-on-error: true
+        run: bash "$PROJ/scripts/fetch-assets.sh" valtec
+
       - name: Chấp nhận giấy phép Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
@@ -104,6 +109,16 @@ jobs:
         working-directory: ${{ env.PROJ }}
         run: ./gradlew --no-daemon assembleCakeDebug
 
+      - name: Build APK valtec
+        if: steps.valtec.outcome == 'success'
+        continue-on-error: true
+        working-directory: ${{ env.PROJ }}
+        run: ./gradlew --no-daemon assembleValtecDebug
+
+      - name: Kiểm tra căn chỉnh 16 KB của thư viện native (chỉ cảnh báo)
+        continue-on-error: true
+        run: python3 "$PROJ/scripts/check_16kb.py" "$PROJ"/app/build/outputs/apk/*/debug/*.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: VnTtsEngine-apk
@@ -118,7 +133,7 @@ jobs:
           gh release delete latest-build --yes --cleanup-tag || true
           gh release create latest-build "${APKS[@]}" \
             --title "Bản build mới nhất" \
-            --notes "APK debug: app-piper (nhẹ, nhanh), app-supertonic (10 giọng), app-cake (5 giọng, nếu tải được model). Build từ commit ${GITHUB_SHA}" \
+            --notes "APK debug: app-piper (nhẹ, nhanh), app-supertonic (10 giọng), app-cake (5 giọng) và app-valtec (5 giọng, chỉ dùng phi thương mại), biến thể nào tải được model thì có. Build từ commit ${GITHUB_SHA}" \
             --prerelease
 
   inspect-vieneu:
