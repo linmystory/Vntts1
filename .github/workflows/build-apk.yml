@@ -92,6 +92,20 @@ jobs:
         continue-on-error: true
         run: bash "$PROJ/scripts/fetch-assets.sh" valtec
 
+      - name: Chuẩn bị khóa ký cố định (chỉ khi bạn đã thêm secrets)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/vntts.p12"
+            echo "VNTTS_KEYSTORE=$RUNNER_TEMP/vntts.p12" >> "$GITHUB_ENV"
+            echo "VNTTS_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "Đã bật khóa ký cố định."
+          else
+            echo "::warning::Chưa có secrets KEYSTORE_BASE64 và KEYSTORE_PASSWORD nên APK ký bằng khóa debug tạo mới mỗi lần build và không cài đè được lên bản cũ. Xem HUONG_DAN_CAP_NHAT.md."
+          fi
+
       - name: Chấp nhận giấy phép Android SDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
@@ -119,16 +133,23 @@ jobs:
         continue-on-error: true
         run: python3 "$PROJ/scripts/check_16kb.py" "$PROJ"/app/build/outputs/apk/*/debug/*.apk
 
+      - name: Gom các APK vào một thư mục phẳng và in dấu vân tay chứng chỉ ký
+        run: |
+          mkdir -p dist
+          cp "$PROJ"/app/build/outputs/apk/*/debug/*.apk dist/
+          ls -l dist
+          python3 "$PROJ/scripts/apk_cert.py" dist/*.apk
+
       - uses: actions/upload-artifact@v7
         with:
           name: VnTtsEngine-apk
-          path: ${{ env.PROJ }}/app/build/outputs/apk/*/debug/*.apk
+          path: dist/*.apk
 
       - name: Đưa APK lên mục Releases để tải thẳng từ điện thoại
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APKS=("$PROJ"/app/build/outputs/apk/*/debug/*.apk)
+          APKS=(dist/*.apk)
           ls -l "${APKS[@]}"
           gh release delete latest-build --yes --cleanup-tag || true
           gh release create latest-build "${APKS[@]}" \
