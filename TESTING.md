@@ -63,3 +63,8 @@ Nếu gặp lỗi, gửi log: Cài đặt nhà phát triển > báo cáo lỗi, 
 4. Đọc các câu ở mục 7 (có số, ngày giờ). Ghi lại từ nào đọc sai, nhất là từ tiếng Anh (ví dụ Facebook, WiFi): bộ chuyển chữ sang âm của bản này chỉ biết khoảng 300 từ tiếng Anh thông dụng.
 5. Đọc một đoạn dài vài câu: app đọc từng câu một, giữa các câu có khoảng nghỉ. Ghi lại độ trễ trước khi có tiếng đầu tiên (đo trên máy của bạn).
 6. Nếu máy báo thiếu bộ nhớ hoặc app bị tắt, ghi lại tên máy và dung lượng RAM để tôi tính chuyện giảm kích thước model.
+
+## 10. Kiểm thử cập nhật đè
+1. Đã thêm secrets khóa ký (xem `HUONG_DAN_CAP_NHAT.md`) và build xong lần thứ nhất, gỡ bản cũ, cài bản mới.
+2. Build lần thứ hai (chạy lại workflow). Tải APK mới và cài đè lên bản đang có.
+3. Phải cài được mà không báo xung đột, và cài đặt giọng, khóa API đã nhập vẫn còn.

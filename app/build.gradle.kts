@@ -66,3 +66,24 @@ dependencies {
     // Chỉ biến thể valtec cần ONNX Runtime (bản Java và native). Các biến thể khác dùng thư viện native của sherpa-onnx.
     add("valtecImplementation", "com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
 }
+
+// Ký bằng khóa cố định khi workflow cung cấp (giúp cài đè bản mới lên bản cũ mà không cần gỡ).
+// Không có biến môi trường thì không làm gì: vẫn ký bằng khóa debug mặc định như trước.
+val vnttsKeystore: String? = System.getenv("VNTTS_KEYSTORE")?.takeIf { it.isNotEmpty() }
+if (vnttsKeystore != null) {
+    android {
+        signingConfigs {
+            create("shared") {
+                storeFile = file(vnttsKeystore)
+                storePassword = System.getenv("VNTTS_KEYSTORE_PASSWORD")
+                keyAlias = "vntts"
+                keyPassword = System.getenv("VNTTS_KEYSTORE_PASSWORD")
+            }
+        }
+        buildTypes {
+            getByName("debug") {
+                signingConfig = signingConfigs.getByName("shared")
+            }
+        }
+    }
+}

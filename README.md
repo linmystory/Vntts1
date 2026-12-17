@@ -67,4 +67,4 @@ Model và thư viện native không nằm trong repo. `scripts/fetch-assets.sh` 
 ## Nâng cấp tiếp theo (chưa làm)
 - VieNeu-TTS v3 Turbo: cần xem cấu trúc ONNX trước. Chạy workflow "Build APK" bằng Run workflow, bật `inspect_vieneu`, rồi gửi báo cáo `vieneu-report.txt`.
 - Chỉnh cao độ.
-Giấy phép và ghi nguồn: xem `NOTICE.md`. Các nguồn model đã xét nhưng chưa dùng và lý do: xem `NGUON_MODEL.md`.
+Lấy APK, cập nhật đè bản cũ, dọn kho: xem `HUONG_DAN_CAP_NHAT.md`. Giấy phép và ghi nguồn: xem `NOTICE.md`. Các nguồn model đã xét nhưng chưa dùng và lý do: xem `NGUON_MODEL.md`.

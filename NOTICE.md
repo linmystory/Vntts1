@@ -24,3 +24,11 @@
   Chỉ dùng cá nhân hoặc chia sẻ miễn phí, **không bán, không gắn quảng cáo, không thu phí**. Giấy phép dữ liệu huấn luyện của Valtec chưa được xác minh.
 - **ONNX Runtime** (Microsoft, MIT): thư viện chạy model của biến thể `valtec`, tải từ Maven Central lúc build.
   viphoneme và vinorm chỉ dùng để đối chiếu kết quả khi kiểm thử, không nằm trong ứng dụng. Giấy phép của hai thư viện này chưa xác minh.
+
+## Nghĩa vụ GPL khi chia sẻ bản piper và cake
+Thư viện native của sherpa-onnx v1.13.8 trong hai biến thể này có tích hợp espeak-ng (GPL-3.0) và dữ liệu giọng của nó.
+Văn bản giấy phép: https://www.gnu.org/licenses/gpl-3.0.txt . Mã nguồn tương ứng:
+- espeak-ng: https://github.com/espeak-ng/espeak-ng
+- sherpa-onnx v1.13.8: https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8
+- Mã nguồn của ứng dụng này: kho GitHub chứa các bản phát hành.
+Bạn nhận được bản chia sẻ cũng được quyền xin các nguồn trên theo giấy phép GPL-3.0.
