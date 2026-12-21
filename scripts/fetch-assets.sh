@@ -124,7 +124,7 @@ PYEOF
 fi
 if [ "$WHICH" = "valtec" ]; then
   echo "== [valtec] Tải model Valtec-TTS (commit ${VALTEC_REV:0:7}), khoảng 173 MB"
-  DEST="app/src/valtec/assets/valtec-vi"
+  DEST="app/src/vntts/assets/valtec-vi"
   rm -rf "$DEST"
   mkdir -p "$DEST"
   for f in "${!VALTEC_SHA[@]}"; do

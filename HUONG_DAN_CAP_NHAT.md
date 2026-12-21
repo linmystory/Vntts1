@@ -3,11 +3,11 @@
 ## Lấy file APK ở đâu
 Cách dễ nhất: mở trang kho trên GitHub, vào **Releases**, chọn bản **"Bản build mới nhất"** (tên thẻ `latest-build`).
 Các file `.apk` nằm ngay đó, bấm để tải, **không cần giải nén**:
-`app-piper-debug.apk`, `app-cake-debug.apk`, `app-valtec-debug.apk`, `app-supertonic-debug.apk`.
-Địa chỉ trực tiếp có dạng `https://github.com/<tài-khoản>/<tên-kho>/releases/download/latest-build/app-valtec-debug.apk`.
+**`VnTts.apk`** là bản chính, chỉ cần cài file này. Các file `VnTts-thu-nghiem-*.apk` là bản thử nghiệm, không cần cài.
+Địa chỉ trực tiếp có dạng `https://github.com/<tài-khoản>/<tên-kho>/releases/download/latest-build/VnTts.apk`.
 
 Nếu bạn tải từ mục **Actions** (artifact `VnTtsEngine-apk`), đó là một file zip. Bản workflow cũ xếp các APK vào thư mục con
-(`piper/debug/app-piper-debug.apk`, `cake/debug/...`), nên giải nén chỉ thấy tên các thư mục giọng. Bản mới đã bỏ thư mục con:
+(`vntts/debug/app-vntts-debug.apk`, `piper/debug/...`), nên giải nén chỉ thấy tên các thư mục giọng. Bản mới đã bỏ thư mục con:
 giải nén là thấy ngay các file `.apk`.
 
 ## Vì sao không cài đè được bản mới lên bản cũ

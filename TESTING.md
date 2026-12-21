@@ -1,6 +1,6 @@
 # Kiểm thử chạy offline
 
-Làm lần lượt cho từng APK (piper, cake, supertonic). Cài từng cái, kiểm tra xong mới sang cái tiếp theo.
+Kiểm thử bản chính `VnTts.apk` trước. Các bản thử nghiệm (piper, cake, supertonic) cài riêng nếu bạn muốn so sánh.
 
 ## 1. Cài và bật engine
 1. Cài APK. Mở app một lần để hệ thống nhận engine.
@@ -56,10 +56,10 @@ Nếu gặp lỗi, gửi log: Cài đặt nhà phát triển > báo cáo lỗi, 
 3. App tự lưu giọng và phát thử. Nếu không nghe thấy tiếng, đọc dòng trạng thái bên dưới.
 4. Thử khóa sai: phải báo "HTTP 401" hoặc "403", không treo.
 
-## 9. Kiểm thử biến thể Valtec
-1. Cài `app-valtec`. Lần đầu mở sẽ chép model ra bộ nhớ và nạp bốn model ONNX, có thể mất vài giây. Lần đọc đầu tiên sau khi khởi động máy chậm hơn các lần sau.
+## 9. Kiểm thử giọng Valtec trong bản chính
+1. Cài `VnTts.apk`. Lần đầu mở sẽ chép model ra bộ nhớ và nạp bốn model ONNX, có thể mất vài giây. Lần đọc đầu tiên sau khi khởi động máy chậm hơn các lần sau.
 2. Bật chế độ máy bay, bấm "Đọc thử". Phải có tiếng.
-3. Dùng "Giọng trước / Giọng sau" để nghe 5 giọng: nữ Bắc, nữ Nam, nam Bắc (1), nam Nam, nam Bắc (2).
+3. Dùng "Chọn giọng offline" để nghe 5 giọng: nữ Bắc, nữ Nam, nam Bắc (1), nam Nam, nam Bắc (2).
 4. Đọc các câu ở mục 7 (có số, ngày giờ). Ghi lại từ nào đọc sai, nhất là từ tiếng Anh (ví dụ Facebook, WiFi): bộ chuyển chữ sang âm của bản này chỉ biết khoảng 300 từ tiếng Anh thông dụng.
 5. Đọc một đoạn dài vài câu: app đọc từng câu một, giữa các câu có khoảng nghỉ. Ghi lại độ trễ trước khi có tiếng đầu tiên (đo trên máy của bạn).
 6. Nếu máy báo thiếu bộ nhớ hoặc app bị tắt, ghi lại tên máy và dung lượng RAM để tôi tính chuyện giảm kích thước model.
@@ -68,3 +68,13 @@ Nếu gặp lỗi, gửi log: Cài đặt nhà phát triển > báo cáo lỗi, 
 1. Đã thêm secrets khóa ký (xem `HUONG_DAN_CAP_NHAT.md`) và build xong lần thứ nhất, gỡ bản cũ, cài bản mới.
 2. Build lần thứ hai (chạy lại workflow). Tải APK mới và cài đè lên bản đang có.
 3. Phải cài được mà không báo xung đột, và cài đặt giọng, khóa API đã nhập vẫn còn.
+
+## 11. Kiểm thử bản chính gộp (VnTts.apk)
+1. Cài `VnTts.apk`, mở ứng dụng. Màn hình có bốn phần: giọng offline, giọng online, nghe thử, hệ thống.
+2. Phần 1: bấm "Chọn giọng offline", chọn một trong 5 giọng. App đọc thử ngay giọng vừa chọn. Dòng đầu màn hình cho biết giọng đang dùng.
+3. Phần 2: nhập khóa ở "Nhập khóa API", rồi bấm "Chọn giọng online từ danh sách". Chọn dịch vụ (nếu có cả hai), chọn giọng, nghe thử.
+4. Bật chế độ máy bay: ứng dụng vẫn đọc được bằng giọng offline dù đang chọn giọng online.
+5. Vào Cài đặt chuyển văn bản thành giọng nói của máy, chọn engine "Giọng đọc tiếng Việt" làm engine mặc định, rồi bật TalkBack thử.
+6. Nếu có lỗi hoặc đọc chậm: bấm "Chẩn đoán", chờ báo cáo, bấm "Sao chép", rồi dán báo cáo gửi cho người hỗ trợ.
+   Báo cáo có thời gian nạp giọng, tốc độ xử lý các câu gần đây (RTF càng nhỏ càng nhanh, trên 1 là chậm hơn thời gian thực), số nhân CPU và RAM.
+   Báo cáo không chứa khóa API hay nội dung bạn đã nghe.

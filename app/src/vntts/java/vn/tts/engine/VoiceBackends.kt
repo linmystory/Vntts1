@@ -1,6 +1,7 @@
 package vn.tts.engine
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import vn.tts.engine.cloud.TextChunker
 import vn.tts.engine.valtec.ValtecEngine
@@ -36,6 +37,14 @@ object VoiceBackends {
             Log.i(TAG, "Loading Valtec models")
             val engine = ValtecEngine.load(context.applicationContext)
             Log.i(TAG, "Valtec loaded, sampleRate=${engine.sampleRate}")
+            // Chạy thử một câu ngắn: lần suy luận đầu của ONNX Runtime luôn chậm hơn (cấp phát bộ nhớ, khởi tạo nhân tính toán).
+            try {
+                val t0 = SystemClock.elapsedRealtime()
+                engine.synthesize("xin chào", 0, 1f)
+                EngineLog.add("Chạy thử khởi động Valtec mất ${(SystemClock.elapsedRealtime() - t0)} ms")
+            } catch (t: Throwable) {
+                EngineLog.add("Chạy thử khởi động Valtec lỗi: ${EngineLoader.describe(t)}")
+            }
             val created = ValtecBackend(engine)
             backend = created
             return created
@@ -49,9 +58,9 @@ object VoiceBackends {
             val speaker = sid.coerceIn(0, SPEAKER_COUNT - 1)
             // Valtec: length_scale lớn hơn 1 là chậm hơn, nên đảo ngược tốc độ của Android.
             val lengthScale = 1f / speed
-            // Chia câu để có tiếng sớm và giữ bộ nhớ thấp. Model chèn khoảng lặng quanh câu: cắt ở hai đầu cả đoạn.
+            // Chia câu: đoạn đầu rất ngắn để có tiếng sớm, các đoạn sau dài hơn. Cả hai giữ bộ nhớ thấp. Model chèn khoảng lặng quanh câu: cắt ở hai đầu cả đoạn.
             val trimmer = EdgeSilenceTrimmer(sampleRate, onSamples)
-            for (chunk in TextChunker.split(text, firstMax = 80, maxChars = 200)) {
+            for (chunk in TextChunker.split(text, firstMax = 32, maxChars = 140)) {
                 val audio = engine.synthesize(chunk, speaker, lengthScale)
                 if (audio.isNotEmpty() && trimmer.onChunk(audio) == 0) return
             }

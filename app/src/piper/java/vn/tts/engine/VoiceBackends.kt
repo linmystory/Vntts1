@@ -69,7 +69,7 @@ object VoiceBackends {
     private fun prepareEspeakData(context: Context): File {
         val root = File(context.filesDir, "espeak-v$DATA_VERSION")
         val target = File(root, "espeak-ng-data")
-        if (File(root, DONE_MARKER).exists() && target.isDirectory) return target
+        if (File(root, DONE_MARKER).exists() && target.isDirectory && espeakMissing(target).isEmpty()) return target
 
         root.deleteRecursively()
         val tmp = File(context.filesDir, "espeak-v$DATA_VERSION.tmp")
@@ -77,12 +77,21 @@ object VoiceBackends {
 
         Log.i(TAG, "Copying espeak-ng-data to ${tmp.absolutePath}")
         copyAssetDir(context, "$MODEL_DIR/espeak-ng-data", File(tmp, "espeak-ng-data"))
+        val missing = espeakMissing(File(tmp, "espeak-ng-data"))
+        EngineLog.add("Dữ liệu espeak-ng sau khi chép: ${File(tmp, "espeak-ng-data").walkTopDown().count { it.isFile }} tệp")
+        if (missing.isNotEmpty()) throw IOException("Dữ liệu espeak-ng thiếu hoặc rỗng: ${missing.joinToString()}")
         File(tmp, DONE_MARKER).writeText("ok")
         if (!tmp.renameTo(root)) {
             throw IOException("Không thể đặt dữ liệu espeak-ng vào ${root.absolutePath}")
         }
         return target
     }
+
+    /** Các tệp lõi mà espeak-ng bắt buộc phải có. Thiếu một tệp là espeak khởi tạo thất bại và làm tắt tiến trình. */
+    private fun espeakMissing(dir: File): List<String> =
+        listOf("phontab", "phonindex", "phondata", "intonations", "vi_dict").filter {
+            !File(dir, it).isFile || File(dir, it).length() == 0L
+        }
 
     private fun copyAssetDir(context: Context, assetPath: String, dest: File) {
         val names = context.assets.list(assetPath)

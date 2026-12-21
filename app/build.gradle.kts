@@ -11,8 +11,8 @@ android {
         // Chỉ hỗ trợ Android 15 trở lên.
         minSdk = 35
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.7.0"
+        versionCode = 8
+        versionName = "0.8.0"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "armeabi-v7a")
@@ -21,23 +21,22 @@ android {
 
     flavorDimensions += "voice"
     productFlavors {
-        // Giọng Piper vais1000: nhẹ, nhanh. applicationId giữ nguyên như bản trước.
-        create("piper") {
+        // Ứng dụng chính, cài một lần: giọng offline Valtec (5 giọng, ONNX Runtime) và giọng online (Azure, Google).
+        // Valtec theo giấy phép CC BY-NC 4.0, chỉ dùng phi thương mại.
+        create("vntts") {
             dimension = "voice"
         }
-        // Giọng Cake Piper v3 (5 giọng, MIT). Model tải từ Hugging Face lúc build.
+        // Các bản thử nghiệm riêng lẻ (cài song song được với bản chính để so sánh).
+        create("piper") {
+            dimension = "voice"
+            applicationIdSuffix = ".piper"
+            versionNameSuffix = "-piper"
+        }
         create("cake") {
             dimension = "voice"
             applicationIdSuffix = ".cake"
             versionNameSuffix = "-cake"
         }
-        // Giọng Valtec-TTS (VITS2, 5 giọng, CC BY-NC 4.0: chỉ dùng phi thương mại). Chạy bằng ONNX Runtime.
-        create("valtec") {
-            dimension = "voice"
-            applicationIdSuffix = ".valtec"
-            versionNameSuffix = "-valtec"
-        }
-        // Giọng Supertonic 3: model lớn hơn. Cài song song được với bản Piper để nghe so sánh.
         create("supertonic") {
             dimension = "voice"
             applicationIdSuffix = ".supertonic"
@@ -63,8 +62,8 @@ android {
 }
 
 dependencies {
-    // Chỉ biến thể valtec cần ONNX Runtime (bản Java và native). Các biến thể khác dùng thư viện native của sherpa-onnx.
-    add("valtecImplementation", "com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
+    // Chỉ bản chính (vntts) cần ONNX Runtime (bản Java và native). Các biến thể khác dùng thư viện native của sherpa-onnx.
+    add("vnttsImplementation", "com.microsoft.onnxruntime:onnxruntime-android:1.31.1")
 }
 
 // Ký bằng khóa cố định khi workflow cung cấp (giúp cài đè bản mới lên bản cũ mà không cần gỡ).

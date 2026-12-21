@@ -16,6 +16,10 @@ internal class PcmSink(private val callback: SynthesisCallback) {
     var failed = false
         private set
 
+    /** Tổng số byte âm thanh đã ghi, để tính thời lượng và tốc độ xử lý. */
+    var totalBytes = 0L
+        private set
+
     fun start(sampleRate: Int): Boolean {
         if (started) return true
         val ok = callback.start(sampleRate, AudioFormat.ENCODING_PCM_16BIT, 1) == TextToSpeech.SUCCESS
@@ -51,6 +55,7 @@ internal class PcmSink(private val callback: SynthesisCallback) {
                 return false
             }
             offset += n
+            totalBytes += n
         }
         return true
     }

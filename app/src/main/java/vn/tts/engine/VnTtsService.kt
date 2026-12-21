@@ -4,6 +4,7 @@ import android.speech.tts.SynthesisCallback
 import android.speech.tts.SynthesisRequest
 import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
+import android.os.SystemClock
 import android.util.Log
 import vn.tts.engine.cloud.CancelToken
 import vn.tts.engine.cloud.CloudClients
@@ -25,10 +26,11 @@ class VnTtsService : TextToSpeechService() {
 
     override fun onCreate() {
         super.onCreate()
+        EngineLoader.checkPreviousCrash(applicationContext)
         // Nạp model sẵn ở luồng nền để câu đọc đầu tiên không phải chờ vài giây.
         Thread({
             try {
-                VoiceBackends.get(applicationContext)
+                EngineLoader.get(applicationContext)
             } catch (t: Throwable) {
                 Log.e(TAG, "Không nạp trước được model", t)
             }
@@ -56,7 +58,7 @@ class VnTtsService : TextToSpeechService() {
         val status = onIsLanguageAvailable(lang, country, variant)
         if (status == TextToSpeech.LANG_NOT_SUPPORTED) return status
         return try {
-            VoiceBackends.get(applicationContext)
+            EngineLoader.get(applicationContext)
             status
         } catch (t: Throwable) {
             Log.e(TAG, "Không nạp được model", t)
@@ -142,8 +144,9 @@ class VnTtsService : TextToSpeechService() {
 
     private fun speakOffline(rawText: String, speed: Float, sid: Int, sink: PcmSink) {
         // Giọng offline cần văn bản đã chuẩn hóa (số, ngày giờ, tiền). Giọng online tự chuẩn hóa nên không qua bước này.
+        val startedAt = SystemClock.elapsedRealtime()
         val text = TextPrefs.prepare(applicationContext, rawText).trim()
-        val backend = VoiceBackends.get(applicationContext)
+        val backend = EngineLoader.get(applicationContext)
         if (stopRequested) return
         if (!sink.start(backend.sampleRate)) return
         if (text.isEmpty()) {
@@ -161,6 +164,11 @@ class VnTtsService : TextToSpeechService() {
             }
         }
         if (!stopRequested) sink.done()
+        val seconds = sink.totalBytes / 2.0 / maxOf(1, sink.rate)
+        val elapsed = (SystemClock.elapsedRealtime() - startedAt) / 1000.0
+        if (seconds > 0.2) {
+            EngineLog.add("Offline: %.1f giây âm thanh, xử lý %.1f giây (RTF %.2f), giọng %d".format(seconds, elapsed, elapsed / seconds, sid + 1))
+        }
     }
 
     private companion object {

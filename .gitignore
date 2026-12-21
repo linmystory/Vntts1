@@ -10,5 +10,5 @@ local.properties
 *.iml
 app/src/cake/assets/
 app/src/cake/jniLibs/
-app/src/valtec/assets/
+app/src/vntts/assets/
 dist/
