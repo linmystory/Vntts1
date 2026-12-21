@@ -123,11 +123,11 @@ jobs:
         working-directory: ${{ env.PROJ }}
         run: ./gradlew --no-daemon assembleCakeDebug
 
-      - name: Build APK valtec
+      - name: Build bản chính (giọng offline Valtec và giọng online)
         if: steps.valtec.outcome == 'success'
         continue-on-error: true
         working-directory: ${{ env.PROJ }}
-        run: ./gradlew --no-daemon assembleValtecDebug
+        run: ./gradlew --no-daemon assembleVnttsDebug
 
       - name: Kiểm tra căn chỉnh 16 KB của thư viện native (chỉ cảnh báo)
         continue-on-error: true
@@ -136,7 +136,11 @@ jobs:
       - name: Gom các APK vào một thư mục phẳng và in dấu vân tay chứng chỉ ký
         run: |
           mkdir -p dist
-          cp "$PROJ"/app/build/outputs/apk/*/debug/*.apk dist/
+          OUT="$PROJ/app/build/outputs/apk"
+          [ -f "$OUT/vntts/debug/app-vntts-debug.apk" ] && cp "$OUT/vntts/debug/app-vntts-debug.apk" dist/VnTts.apk
+          for f in piper cake supertonic; do
+            [ -f "$OUT/$f/debug/app-$f-debug.apk" ] && cp "$OUT/$f/debug/app-$f-debug.apk" "dist/VnTts-thu-nghiem-$f.apk"
+          done
           ls -l dist
           python3 "$PROJ/scripts/apk_cert.py" dist/*.apk
 
@@ -154,7 +158,7 @@ jobs:
           gh release delete latest-build --yes --cleanup-tag || true
           gh release create latest-build "${APKS[@]}" \
             --title "Bản build mới nhất" \
-            --notes "APK debug: app-piper (nhẹ, nhanh), app-supertonic (10 giọng), app-cake (5 giọng) và app-valtec (5 giọng, chỉ dùng phi thương mại), biến thể nào tải được model thì có. Build từ commit ${GITHUB_SHA}" \
+            --notes "VnTts.apk là bản chính: cài một lần, có giọng offline Valtec (5 giọng, chỉ dùng phi thương mại) và giọng online Azure, Google. Các file VnTts-thu-nghiem-*.apk là bản thử nghiệm riêng lẻ, không cần cài. Build từ commit ${GITHUB_SHA}" \
             --prerelease
 
   inspect-vieneu:
